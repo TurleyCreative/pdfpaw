@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PawPrint - PDF</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f4f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 1.5rem;
+      color: #1a1a1a;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 24px;
+      box-shadow: 0 3px 36px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 780px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 2.25rem 2.625rem 1.875rem;
+      border-bottom: 1px solid #ebebeb;
+    }
+
+    .card-header h1 {
+      font-size: 25px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      color: #111;
+    }
+
+    .card-header p {
+      font-size: 19px;
+      color: #888;
+      margin-top: 6px;
+    }
+
+    .icon-badge {
+      width: 48px;
+      height: 48px;
+      background: #fff0ed;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-body {
+      padding: 2.25rem 2.625rem;
+    }
+
+    .drop-zone {
+      border: 1.5px dashed #d0cfc8;
+      border-radius: 18px;
+      padding: 3.375rem 2.25rem;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      background: #faf9f7;
+      border-color: #b0aead;
+    }
+
+    .drop-zone svg {
+      display: block;
+      margin: 0 auto 18px;
+      color: #aaa;
+    }
+
+    .drop-zone p.label {
+      font-size: 21px;
+      font-weight: 500;
+      color: #333;
+      margin-bottom: 7px;
+    }
+
+    .drop-zone p.sub {
+      font-size: 18px;
+      color: #999;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: #111;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 30px;
+      font-size: 19px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      font-family: inherit;
+    }
+
+    .btn:hover { background: #2a2a2a; }
+    .btn:active { transform: scale(0.98); }
+    .btn svg { display: block; }
+
+    .btn-outline {
+      background: transparent;
+      color: #333;
+      border: 1px solid #ddd;
+    }
+
+    .btn-outline:hover { background: #f5f4f0; }
+
+    .status {
+      display: none;
+      margin-top: 1.5rem;
+      padding: 15px 21px;
+      border-radius: 12px;
+      background: #f5f4f0;
+      font-size: 19px;
+      color: #666;
+      text-align: center;
+    }
+
+    .status.error {
+      background: #fff0f0;
+      color: #c0392b;
+    }
+
+    .preview-area {
+      display: none;
+      margin-top: 1.875rem;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 15px;
+    }
+
+    .preview-filename {
+      font-size: 19px;
+      font-weight: 500;
+      color: #444;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 360px;
+    }
+
+    .preview-img-wrap {
+      background: #f0eeea;
+      border-radius: 15px;
+      padding: 1.5rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .preview-img-wrap img {
+      max-width: 100%;
+      max-height: 600px;
+      border-radius: 6px;
+      box-shadow: 0 6px 30px rgba(0,0,0,0.14);
+    }
+
+    .dim-label {
+      font-size: 16px;
+      color: #aaa;
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .reset-row {
+      text-align: center;
+      margin-top: 18px;
+    }
+
+    .reset-btn {
+      background: none;
+      border: none;
+      font-size: 18px;
+      color: #aaa;
+      cursor: pointer;
+      font-family: inherit;
+      text-decoration: underline;
+    }
+
+    .reset-btn:hover { color: #666; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-header">
+    <h1>
+      <span class="icon-badge">
+        <svg width="27" height="27" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- face -->
+          <circle cx="12" cy="12" r="10" fill="#fff0ed" stroke="#e05a30" stroke-width="1.5"/>
+          <!-- eyes: two small filled circles -->
+          <circle cx="8.5" cy="10" r="1.2" fill="#e05a30"/>
+          <circle cx="15.5" cy="10" r="1.2" fill="#e05a30"/>
+          <!-- :3 cat mouth -->
+          <path d="M9 14 Q10.5 16 12 14.5 Q13.5 16 15 14" stroke="#e05a30" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+      </span>
+      PawPrint - PDF Cover Extractor
+    </h1>
+    <p>Upload a PDF and download its first page as a PNG image.</p>
+  </div>
+
+  <div class="card-body">
+    <div class="drop-zone" id="drop-zone">
+      <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="12" y1="18" x2="12" y2="12"/>
+        <line x1="9" y1="15" x2="15" y2="15"/>
+      </svg>
+      <p class="label">Drop your PDF here</p>
+      <p class="sub">or click the button below to browse</p>
+      <button class="btn" onclick="document.getElementById('file-input').click()">
+        <span style="font-size:18px; line-height:1;">↑</span>
+        Choose file
+      </button>
+      <input type="file" id="file-input" accept="application/pdf" style="display:none" />
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <div class="preview-area" id="preview-area">
+      <div class="preview-header">
+        <span class="preview-filename" id="file-label"></span>
+        <button class="btn" id="download-btn">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download PNG
+        </button>
+      </div>
+      <div class="preview-img-wrap">
+        <img id="preview-img" alt="PDF cover page preview" />
+      </div>
+      <p class="dim-label" id="dim-label"></p>
+      <div class="reset-row">
+        <button class="reset-btn" id="reset-btn">Extract another PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+  const statusEl = document.getElementById('status');
+  const previewArea = document.getElementById('preview-area');
+  const previewImg = document.getElementById('preview-img');
+  const downloadBtn = document.getElementById('download-btn');
+  const fileLabel = document.getElementById('file-label');
+  const dimLabel = document.getElementById('dim-label');
+  const resetBtn = document.getElementById('reset-btn');
+
+  let pngDataUrl = null;
+  let outputFilename = 'cover.png';
+
+  function showStatus(msg, isError) {
+    statusEl.style.display = 'block';
+    statusEl.textContent = msg;
+    statusEl.className = 'status' + (isError ? ' error' : '');
+  }
+
+  function hideStatus() {
+    statusEl.style.display = 'none';
+    statusEl.className = 'status';
+  }
+
+  async function processPDF(file) {
+    previewArea.style.display = 'none';
+    const baseName = file.name.replace(/\.pdf$/i, '');
+    outputFilename = baseName + '_cover.png';
+    fileLabel.textContent = outputFilename;
+
+    showStatus('Reading PDF…');
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      showStatus('Rendering first page…');
+
+      const page = await pdf.getPage(1);
+      const scale = 2.5;
+      const viewport = page.getViewport({ scale });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      const radius = 5 * scale;
+      const w = canvas.width, h = canvas.height;
+      const rounded = document.createElement('canvas');
+      rounded.width = w;
+      rounded.height = h;
+      const rctx = rounded.getContext('2d');
+      rctx.beginPath();
+      rctx.moveTo(radius, 0);
+      rctx.lineTo(w - radius, 0);
+      rctx.quadraticCurveTo(w, 0, w, radius);
+      rctx.lineTo(w, h - radius);
+      rctx.quadraticCurveTo(w, h, w - radius, h);
+      rctx.lineTo(radius, h);
+      rctx.quadraticCurveTo(0, h, 0, h - radius);
+      rctx.lineTo(0, radius);
+      rctx.quadraticCurveTo(0, 0, radius, 0);
+      rctx.closePath();
+      rctx.clip();
+      rctx.drawImage(canvas, 0, 0);
+
+      pngDataUrl = rounded.toDataURL('image/png');
+      previewImg.src = pngDataUrl;
+      dimLabel.textContent = `${Math.round(viewport.width / scale)} × ${Math.round(viewport.height / scale)} pt · rendered at ${scale}× (${canvas.width} × ${canvas.height} px)`;
+
+      hideStatus();
+      previewArea.style.display = 'block';
+    } catch (e) {
+      showStatus('Could not read that PDF. Please try another file.', true);
+      console.error(e);
+    }
+  }
+
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) processPDF(e.target.files[0]);
+  });
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f && f.type === 'application/pdf') processPDF(f);
+    else showStatus('Please drop a PDF file.', true);
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (!pngDataUrl) return;
+    const a = document.createElement('a');
+    a.href = pngDataUrl;
+    a.download = outputFilename;
+    a.click();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    previewArea.style.display = 'none';
+    pngDataUrl = null;
+    fileInput.value = '';
+  });
+</script>
+</body>
+</html>
